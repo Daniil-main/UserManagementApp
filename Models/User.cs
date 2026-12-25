@@ -21,6 +21,10 @@ public class User
 
     public string? EmailConfirmationToken { get; set; }
 
+    public string? PasswordResetToken { get; set; }
+
+    public DateTime? PasswordResetTokenExpiry { get; set; }
+
     public DateTime RegistrationTime { get; set; } = DateTime.UtcNow;
 
     public DateTime? LastLoginTime { get; set; }

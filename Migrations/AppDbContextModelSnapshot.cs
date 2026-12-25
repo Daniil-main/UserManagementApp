@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225053158_InitialCreate";
+    public override string LastMigrationId => "20261225153312_AddPasswordResetFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -62,6 +62,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("PasswordHash")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<string>("PasswordResetToken")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("PasswordResetTokenExpiry")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("RegistrationTime")
                     .HasColumnType("timestamp with time zone");
