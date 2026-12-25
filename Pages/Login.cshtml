@@ -15,6 +15,11 @@
                     <p class="text-secondary mb-0">Sign in to continue to your account.</p>
                 </div>
 
+                @if (TempData["StatusMessage"] is string statusMessage)
+                {
+                    <div class="alert alert-success" role="status">@statusMessage</div>
+                }
+
                 @if (!ViewData.ModelState.IsValid)
                 {
                     <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
@@ -30,6 +35,9 @@
                         <label asp-for="Password" class="form-label">Password</label>
                         <input asp-for="Password" class="form-control form-control-lg" autocomplete="current-password" />
                         <span asp-validation-for="Password" class="text-danger small"></span>
+                        <div class="text-end mt-2">
+                            <a asp-page="/ForgotPassword">Forgot password?</a>
+                        </div>
                     </div>
                     <div class="form-check mb-4">
                         <input asp-for="RememberMe" class="form-check-input" />

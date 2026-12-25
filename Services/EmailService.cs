@@ -12,8 +12,8 @@ namespace UserManagementApp.Services;
 
 public sealed class EmailService : BackgroundService, IEmailService
 {
-    private readonly Channel<ConfirmationEmail> _emailQueue =
-        Channel.CreateUnbounded<ConfirmationEmail>();
+    private readonly Channel<QueuedEmail> _emailQueue =
+        Channel.CreateUnbounded<QueuedEmail>();
     private readonly IConfiguration _configuration;
     private readonly ILogger<EmailService> _logger;
 
@@ -25,12 +25,34 @@ public sealed class EmailService : BackgroundService, IEmailService
 
     public Task QueueConfirmationEmailAsync(string recipientEmail, string confirmationLink)
     {
-        if (!_emailQueue.Writer.TryWrite(new ConfirmationEmail(recipientEmail, confirmationLink)))
-        {
-            _logger.LogError("Unable to queue an email confirmation message for {RecipientEmail}.", recipientEmail);
-        }
+        QueueEmail(
+            recipientEmail,
+            confirmationLink,
+            "Confirm your email address",
+            "Please confirm your email address by following this link:",
+            "Confirm email address");
 
         return Task.CompletedTask;
+    }
+
+    public Task QueuePasswordResetEmailAsync(string recipientEmail, string resetLink)
+    {
+        QueueEmail(
+            recipientEmail,
+            resetLink,
+            "Reset your password",
+            "Reset your password by following this link:",
+            "Reset password");
+
+        return Task.CompletedTask;
+    }
+
+    private void QueueEmail(string recipientEmail, string link, string subject, string message, string linkText)
+    {
+        if (!_emailQueue.Writer.TryWrite(new QueuedEmail(recipientEmail, link, subject, message, linkText)))
+        {
+            _logger.LogError("Unable to queue an email message for {RecipientEmail}.", recipientEmail);
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -39,7 +61,7 @@ public sealed class EmailService : BackgroundService, IEmailService
         {
             try
             {
-                await SendConfirmationEmailAsync(email, stoppingToken);
+                await SendEmailAsync(email, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -47,12 +69,12 @@ public sealed class EmailService : BackgroundService, IEmailService
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to send an email confirmation message to {RecipientEmail}.", email.RecipientEmail);
+                _logger.LogError(exception, "Failed to send an email message to {RecipientEmail}.", email.RecipientEmail);
             }
         }
     }
 
-    private async Task SendConfirmationEmailAsync(ConfirmationEmail email, CancellationToken cancellationToken)
+    private async Task SendEmailAsync(QueuedEmail email, CancellationToken cancellationToken)
     {
         var smtp = _configuration.GetSection("Smtp");
         var host = smtp["Host"];
@@ -72,13 +94,15 @@ public sealed class EmailService : BackgroundService, IEmailService
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(fromName, fromEmail));
         message.To.Add(MailboxAddress.Parse(email.RecipientEmail));
-        message.Subject = "Confirm your email address";
+        message.Subject = email.Subject;
 
-        var safeConfirmationLink = HtmlEncoder.Default.Encode(email.ConfirmationLink);
+        var safeLink = HtmlEncoder.Default.Encode(email.Link);
+        var safeMessage = HtmlEncoder.Default.Encode(email.Message);
+        var safeLinkText = HtmlEncoder.Default.Encode(email.LinkText);
         var body = new BodyBuilder
         {
-            HtmlBody = $"<p>Please confirm your email address by following this link:</p><p><a href=\"{safeConfirmationLink}\">Confirm email address</a></p>",
-            TextBody = $"Please confirm your email address by following this link:\n{email.ConfirmationLink}"
+            HtmlBody = $"<p>{safeMessage}</p><p><a href=\"{safeLink}\">{safeLinkText}</a></p>",
+            TextBody = $"{email.Message}\n{email.Link}"
         };
         message.Body = body.ToMessageBody();
 
@@ -89,5 +113,10 @@ public sealed class EmailService : BackgroundService, IEmailService
         await client.DisconnectAsync(true, cancellationToken);
     }
 
-    private sealed record ConfirmationEmail(string RecipientEmail, string ConfirmationLink);
+    private sealed record QueuedEmail(
+        string RecipientEmail,
+        string Link,
+        string Subject,
+        string Message,
+        string LinkText);
 }
