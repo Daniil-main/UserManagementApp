@@ -4,46 +4,73 @@
     ViewData["Title"] = "Users";
 }
 
-<div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead>
-            <tr>
-                <th scope="col">
-                    <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Select all users" />
-                </th>
-                <th scope="col">Name</th>
-                <th scope="col">Email</th>
-                <th scope="col">Last seen</th>
-                <th scope="col">Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var user in Model.Users)
-            {
-                <tr class="@(user.IsBlocked ? "text-muted" : null)">
-                    <td>
-                        <input class="form-check-input" type="checkbox" name="selectedIds" value="@user.Id" aria-label="Select @user.Name" />
-                    </td>
-                    <td>@user.Name</td>
-                    <td>@user.Email</td>
-                    <td>
-                        <span data-bs-toggle="tooltip" title="@user.LastLoginTime?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")">
-                            @GetRelativeTime(user.LastLoginTime)
-                        </span>
-                    </td>
-                    <td>
-                        @(user.IsBlocked ? "Blocked" : user.IsEmailConfirmed ? "Active" : "Unverified")
-                    </td>
+<form method="post">
+    @if (TempData["StatusMessage"] is string statusMessage)
+    {
+        <div class="alert alert-info" role="alert">@statusMessage</div>
+    }
+
+    <div class="d-flex flex-wrap gap-2 mb-3" role="toolbar" aria-label="User actions">
+        <button type="submit" asp-page-handler="Block" class="btn btn-warning"
+                title="Block selected users" data-bs-toggle="tooltip">
+            <i class="bi bi-lock-fill" aria-hidden="true"></i>
+            Block
+        </button>
+        <button type="submit" asp-page-handler="Unblock" class="btn btn-outline-success"
+                title="Unblock selected users" data-bs-toggle="tooltip" aria-label="Unblock selected users">
+            <i class="bi bi-unlock-fill" aria-hidden="true"></i>
+        </button>
+        <button type="submit" asp-page-handler="Delete" class="btn btn-outline-danger"
+                title="Delete selected users" data-bs-toggle="tooltip" aria-label="Delete selected users">
+            <i class="bi bi-trash-fill" aria-hidden="true"></i>
+        </button>
+        <button type="submit" asp-page-handler="DeleteUnverified" class="btn btn-outline-danger"
+                title="Delete all unverified users" data-bs-toggle="tooltip" aria-label="Delete all unverified users">
+            <i class="bi bi-person-x-fill" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">
+                        <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Select all users" />
+                    </th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Last seen</th>
+                    <th scope="col">Status</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    <tr class="@(user.IsBlocked ? "text-muted" : null)">
+                        <td>
+                            <input class="form-check-input" type="checkbox" name="SelectedIds" value="@user.Id" aria-label="Select @user.Name" />
+                        </td>
+                        <td>@user.Name</td>
+                        <td>@user.Email</td>
+                        <td>
+                            <span data-bs-toggle="tooltip" title="@user.LastLoginTime?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")">
+                                @GetRelativeTime(user.LastLoginTime)
+                            </span>
+                        </td>
+                        <td>
+                            @(user.IsBlocked ? "Blocked" : user.IsEmailConfirmed ? "Active" : "Unverified")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</form>
 
 @section Scripts {
     <script>
         const selectAll = document.getElementById('selectAll');
-        const userCheckboxes = Array.from(document.querySelectorAll('input[name="selectedIds"]'));
+        const userCheckboxes = Array.from(document.querySelectorAll('input[name="SelectedIds"]'));
 
         function updateSelectAll() {
             const checkedCount = userCheckboxes.filter(checkbox => checkbox.checked).length;
