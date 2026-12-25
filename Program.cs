@@ -22,6 +22,7 @@ builder.Services
         options.LoginPath = "/Login";
         options.AccessDeniedPath = "/Login";
     });
+builder.Services.AddHttpClient();
 builder.Services.AddSingleton<EmailService>();
 builder.Services.AddSingleton<IEmailService>(serviceProvider =>
     serviceProvider.GetRequiredService<EmailService>());

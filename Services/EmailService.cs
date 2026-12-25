@@ -1,12 +1,10 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Encodings.Web;
 using System.Threading.Channels;
-using MailKit;
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using MimeKit;
 
 namespace UserManagementApp.Services;
 
@@ -16,11 +14,16 @@ public sealed class EmailService : BackgroundService, IEmailService
         Channel.CreateUnbounded<QueuedEmail>();
     private readonly IConfiguration _configuration;
     private readonly ILogger<EmailService> _logger;
+    private readonly IHttpClientFactory _httpClientFactory;
 
-    public EmailService(IConfiguration configuration, ILogger<EmailService> logger)
+    public EmailService(
+        IConfiguration configuration,
+        ILogger<EmailService> logger,
+        IHttpClientFactory httpClientFactory)
     {
         _configuration = configuration;
         _logger = logger;
+        _httpClientFactory = httpClientFactory;
     }
 
     public Task QueueConfirmationEmailAsync(string recipientEmail, string confirmationLink)
@@ -76,41 +79,45 @@ public sealed class EmailService : BackgroundService, IEmailService
 
     private async Task SendEmailAsync(QueuedEmail email, CancellationToken cancellationToken)
     {
-        var smtp = _configuration.GetSection("Smtp");
-        var host = smtp["Host"];
-        var port = smtp.GetValue<int>("Port");
-        var username = smtp["Username"];
-        var password = smtp["Password"];
-        var fromEmail = smtp["FromEmail"];
-        var fromName = smtp["FromName"];
+        var resend = _configuration.GetSection("Resend");
+        var apiKey = resend["ApiKey"];
+        var configuredFromEmail = resend["FromEmail"];
+        var fromEmail = string.IsNullOrWhiteSpace(configuredFromEmail)
+            ? "onboarding@resend.dev"
+            : configuredFromEmail;
 
-        if (string.IsNullOrWhiteSpace(host) || port <= 0 ||
-            string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password) ||
-            string.IsNullOrWhiteSpace(fromEmail) || string.IsNullOrWhiteSpace(fromName))
+        if (string.IsNullOrWhiteSpace(apiKey))
         {
-            throw new InvalidOperationException("SMTP settings are incomplete. Configure the Smtp section.");
+            throw new InvalidOperationException("Resend API key is missing. Configure Resend:ApiKey.");
         }
-
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(fromName, fromEmail));
-        message.To.Add(MailboxAddress.Parse(email.RecipientEmail));
-        message.Subject = email.Subject;
 
         var safeLink = HtmlEncoder.Default.Encode(email.Link);
         var safeMessage = HtmlEncoder.Default.Encode(email.Message);
         var safeLinkText = HtmlEncoder.Default.Encode(email.LinkText);
-        var body = new BodyBuilder
+        var htmlBody = $"<p>{safeMessage}</p><p><a href=\"{safeLink}\">{safeLinkText}</a></p>";
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
         {
-            HtmlBody = $"<p>{safeMessage}</p><p><a href=\"{safeLink}\">{safeLinkText}</a></p>",
-            TextBody = $"{email.Message}\n{email.Link}"
+            Headers = { Authorization = new AuthenticationHeaderValue("Bearer", apiKey) },
+            Content = JsonContent.Create(new
+            {
+                from = fromEmail,
+                to = new[] { email.RecipientEmail },
+                subject = email.Subject,
+                html = htmlBody
+            })
         };
-        message.Body = body.ToMessageBody();
+        using var response = await _httpClientFactory.CreateClient()
+            .SendAsync(request, cancellationToken);
 
-        using var client = new SmtpClient();
-        await client.ConnectAsync(host, port, SecureSocketOptions.Auto, cancellationToken);
-        await client.AuthenticateAsync(username, password, cancellationToken);
-        await client.SendAsync(message, cancellationToken);
-        await client.DisconnectAsync(true, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogError(
+                "Resend API returned status code {StatusCode} when sending an email to {RecipientEmail}: {ResponseBody}",
+                response.StatusCode,
+                email.RecipientEmail,
+                responseBody);
+        }
     }
 
     private sealed record QueuedEmail(
