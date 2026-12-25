@@ -1,10 +1,102 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Users";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th scope="col">
+                    <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Select all users" />
+                </th>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Last seen</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                <tr class="@(user.IsBlocked ? "text-muted" : null)">
+                    <td>
+                        <input class="form-check-input" type="checkbox" name="selectedIds" value="@user.Id" aria-label="Select @user.Name" />
+                    </td>
+                    <td>@user.Name</td>
+                    <td>@user.Email</td>
+                    <td>
+                        <span data-bs-toggle="tooltip" title="@user.LastLoginTime?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")">
+                            @GetRelativeTime(user.LastLoginTime)
+                        </span>
+                    </td>
+                    <td>
+                        @(user.IsBlocked ? "Blocked" : user.IsEmailConfirmed ? "Active" : "Unverified")
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>
+
+@section Scripts {
+    <script>
+        const selectAll = document.getElementById('selectAll');
+        const userCheckboxes = Array.from(document.querySelectorAll('input[name="selectedIds"]'));
+
+        function updateSelectAll() {
+            const checkedCount = userCheckboxes.filter(checkbox => checkbox.checked).length;
+            selectAll.checked = userCheckboxes.length > 0 && checkedCount === userCheckboxes.length;
+            selectAll.indeterminate = checkedCount > 0 && checkedCount < userCheckboxes.length;
+        }
+
+        selectAll.addEventListener('change', () => {
+            userCheckboxes.forEach(checkbox => {
+                checkbox.checked = selectAll.checked;
+            });
+            updateSelectAll();
+        });
+
+        userCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateSelectAll);
+        });
+
+        updateSelectAll();
+
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(element => {
+            new bootstrap.Tooltip(element);
+        });
+    </script>
+}
+
+@functions {
+    private static string GetRelativeTime(DateTime? lastLoginTime)
+    {
+        if (lastLoginTime is null)
+        {
+            return "Never";
+        }
+
+        var elapsed = DateTime.UtcNow - lastLoginTime.Value;
+        if (elapsed < TimeSpan.FromMinutes(1))
+        {
+            return "just now";
+        }
+
+        if (elapsed < TimeSpan.FromHours(1))
+        {
+            var minutes = (int)elapsed.TotalMinutes;
+            return $"{minutes} minute{(minutes == 1 ? string.Empty : "s")} ago";
+        }
+
+        if (elapsed < TimeSpan.FromDays(1))
+        {
+            var hours = (int)elapsed.TotalHours;
+            return $"{hours} hour{(hours == 1 ? string.Empty : "s")} ago";
+        }
+
+        var days = (int)elapsed.TotalDays;
+        return $"{days} day{(days == 1 ? string.Empty : "s")} ago";
+    }
+}
