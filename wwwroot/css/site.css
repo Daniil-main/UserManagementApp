@@ -1,3 +1,9 @@
+*, *::before, *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+
 html {
   font-size: 14px;
 }
@@ -28,6 +34,43 @@ body {
   margin-bottom: 60px;
 }
 
+body.auth-page {
+  margin: 0;
+}
+
+.auth-main {
+  min-height: 100vh;
+}
+
+.auth-shell {
+  background: #fff;
+}
+
+.auth-content {
+  width: 100%;
+  max-width: 28rem;
+  padding: 3rem 1.5rem;
+}
+
+.auth-brand {
+  display: inline-block;
+  margin-bottom: 3rem;
+  color: #183b56;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+}
+
+.auth-brand:focus-visible {
+  outline: 2px solid #258cfb;
+  outline-offset: 4px;
+}
+
+.auth-content .form-control {
+  min-height: 3.25rem;
+}
+
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
   color: var(--bs-secondary-color);
   text-align: end;
@@ -37,40 +80,48 @@ body {
   text-align: start;
 }
 
-.register-art {
+.auth-art {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color: white;
-  background-color: #172a3f;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-end;
+  padding: 3rem;
+  color: #fff;
+  background-color: #142d4e;
   background-image:
-    linear-gradient(135deg, transparent 49.8%, rgba(255, 255, 255, 0.08) 50%, transparent 50.2%),
-    linear-gradient(45deg, transparent 49.8%, rgba(255, 255, 255, 0.06) 50%, transparent 50.2%);
+    linear-gradient(135deg, transparent 49.7%, rgba(255, 255, 255, 0.08) 49.9%, transparent 50.2%),
+    linear-gradient(45deg, transparent 49.7%, rgba(255, 255, 255, 0.06) 49.9%, transparent 50.2%),
+    radial-gradient(circle at 80% 18%, rgba(57, 145, 193, 0.8), transparent 35%),
+    linear-gradient(145deg, #142d4e, #1e5680 58%, #153653);
 }
 
-.register-art::before,
-.register-art::after {
+.auth-art::before,
+.auth-art::after {
   position: absolute;
   z-index: -1;
   content: "";
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   transform: rotate(35deg);
 }
 
-.register-art::before {
-  top: 12%;
-  right: -10%;
-  width: 70%;
+.auth-art::before {
+  top: 7%;
+  right: -18%;
+  width: 78%;
   aspect-ratio: 1;
 }
 
-.register-art::after {
-  top: 32%;
-  right: 12%;
-  width: 42%;
+.auth-art::after {
+  top: 27%;
+  right: 7%;
+  width: 48%;
   aspect-ratio: 1;
 }
 
-.register-art-content {
-  max-width: 18rem;
+.auth-art-content {
+  position: relative;
+  max-width: 34rem;
+  padding: 0 0 1rem;
 }
