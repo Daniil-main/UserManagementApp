@@ -1,0 +1,18 @@
+@page
+@model UserManagementApp.Pages.ConfirmEmailModel
+@{
+    ViewData["Title"] = "Confirm email";
+}
+
+<div class="row justify-content-center py-3 py-lg-5">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h2 mb-3">Email confirmation</h1>
+                <div class="alert @(Model.IsSuccessful ? "alert-success" : "alert-danger") mb-0" role="status">
+                    @Model.Message
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

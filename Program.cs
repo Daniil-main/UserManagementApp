@@ -1,10 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using UserManagementApp.Data;
+using UserManagementApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddSingleton<EmailService>();
+builder.Services.AddSingleton<IEmailService>(serviceProvider =>
+    serviceProvider.GetRequiredService<EmailService>());
+builder.Services.AddHostedService(serviceProvider =>
+    serviceProvider.GetRequiredService<EmailService>());
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");

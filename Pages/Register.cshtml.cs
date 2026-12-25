@@ -6,16 +6,19 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UserManagementApp.Data;
 using UserManagementApp.Models;
+using UserManagementApp.Services;
 
 namespace UserManagementApp.Pages;
 
 public class RegisterModel : PageModel
 {
     private readonly AppDbContext _context;
+    private readonly IEmailService _emailService;
 
-    public RegisterModel(AppDbContext context)
+    public RegisterModel(AppDbContext context, IEmailService emailService)
     {
         _context = context;
+        _emailService = emailService;
     }
 
     [BindProperty]
@@ -65,7 +68,14 @@ public class RegisterModel : PageModel
             return Page();
         }
 
-        TempData["SuccessMessage"] = "Registration was successful. A confirmation email has been sent to the address provided.";
+        var confirmationLink = Url.PageLink(
+            "/ConfirmEmail",
+            values: new { email = user.Email, token = user.EmailConfirmationToken })
+            ?? throw new InvalidOperationException("The email confirmation URL could not be generated.");
+
+        await _emailService.QueueConfirmationEmailAsync(user.Email, confirmationLink);
+
+        TempData["SuccessMessage"] = "Registration was successful. A confirmation email will be sent to the address provided.";
         return RedirectToPage();
     }
 }
