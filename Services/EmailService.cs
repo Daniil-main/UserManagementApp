@@ -85,7 +85,7 @@ public sealed class EmailService : BackgroundService, IEmailService
         using var client = new SmtpClient();
         await client.ConnectAsync(host, port, SecureSocketOptions.Auto, cancellationToken);
         await client.AuthenticateAsync(username, password, cancellationToken);
-        await client.SendAsync(FormatOptions.Default, new SendRequest(message), cancellationToken);
+        await client.SendAsync(message, cancellationToken);
         await client.DisconnectAsync(true, cancellationToken);
     }
 
